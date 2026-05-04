@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Renk Seç</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    background: #f5f5f0;
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #1a1a18;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    font-size: 14px;
+    color: #73726c;
+    margin-bottom: 24px;
+  }
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    padding: 20px;
+    margin-bottom: 16px;
+  }
+  .lbl {
+    font-size: 13px;
+    color: #73726c;
+    margin-bottom: 10px;
+    font-weight: 500;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+  }
+  .player-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+  .player-btn {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    border: 1.5px solid #e0dfd8;
+    background: #f5f5f0;
+    font-size: 14px;
+    font-weight: 600;
+    color: #1a1a18;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .player-btn:active { transform: scale(0.94); }
+  .player-btn.sel {
+    background: #1a1a18;
+    border-color: #1a1a18;
+    color: #fff;
+  }
+  .palette {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .swatch {
+    aspect-ratio: 1;
+    border-radius: 10px;
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: transform 0.12s;
+  }
+  .swatch:active { transform: scale(0.9); }
+  .swatch.sel { border-color: #1a1a18; transform: scale(1.08); }
+  .custom-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 4px;
+  }
+  .custom-row label {
+    font-size: 14px;
+    color: #3d3d3a;
+    flex: 1;
+  }
+  input[type="color"] {
+    width: 48px;
+    height: 36px;
+    border-radius: 8px;
+    border: 0.5px solid #e0dfd8;
+    cursor: pointer;
+    padding: 2px;
+    background: #fff;
+  }
+  .preview-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px;
+    background: #f5f5f0;
+    border-radius: 10px;
+    margin-bottom: 14px;
+  }
+  .preview-swatch {
+    width: 44px;
+    height: 44px;
+    border-radius: 8px;
+    border: 0.5px solid rgba(0,0,0,0.1);
+    flex-shrink: 0;
+  }
+  .preview-info { flex: 1; }
+  .preview-name { font-size: 14px; font-weight: 500; color: #1a1a18; }
+  .preview-sub { font-size: 12px; color: #73726c; margin-top: 2px; }
+  .send-btn {
+    width: 100%;
+    padding: 16px;
+    background: #1a1a18;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.15s;
+    letter-spacing: 0.01em;
+  }
+  .send-btn:active { opacity: 0.8; }
+  .send-btn:disabled {
+    background: #b4b2a9;
+    cursor: not-allowed;
+  }
+  .status {
+    text-align: center;
+    font-size: 14px;
+    margin-top: 12px;
+    min-height: 20px;
+    color: #3d3d3a;
+  }
+  .status.ok { color: #0F6E56; font-weight: 500; }
+  .status.err { color: #993C1D; }
+  .config-warning {
+    background: #FAEEDA;
+    border: 0.5px solid #EF9F27;
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: #633806;
+    line-height: 1.6;
+  }
+  .config-warning strong { font-weight: 600; }
+</style>
+</head>
+<body>
+
+<h1>Piksel Sanat</h1>
+<p class="subtitle">Renk seç, tuvale yansıt</p>
+
+<!-- Firebase config eksikse uyarı göster -->
+<div class="config-warning" id="cfg-warn">
+  <strong>⚠️ Kurulum gerekli:</strong> Bu dosyada Firebase config bilgilerini girmen gerekiyor.
+  Aşağıdaki <code>firebaseConfig</code> nesnesini kendi projenin bilgileriyle doldur.
+  Kurulum adımları için README.txt dosyasına bak.
+</div>
+
+<div class="card">
+  <div class="lbl">Kişi numaranı seç</div>
+  <div class="player-grid" id="player-grid"></div>
+</div>
+
+<div class="card" id="color-card" style="display:none">
+  <div class="lbl">Renk seç</div>
+  <div class="palette" id="palette"></div>
+  <div class="custom-row">
+    <label>Özel renk</label>
+    <input type="color" id="custom-color" value="#4FACFE">
+  </div>
+</div>
+
+<div class="card" id="send-card" style="display:none">
+  <div class="preview-row">
+    <div class="preview-swatch" id="prev-swatch"></div>
+    <div class="preview-info">
+      <div class="preview-name" id="prev-name">—</div>
+      <div class="preview-sub" id="prev-color">Renk seçilmedi</div>
+    </div>
+  </div>
+  <button class="send-btn" id="send-btn" onclick="sendColor()">Rengi Gönder</button>
+  <div class="status" id="status"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-database.js";
+
+  // ─── BURAYA KENDİ FİREBASE BİLGİLERİNİ GİR ───────────────────────────────
+  const firebaseConfig = {
+    apiKey:            "BURAYA_API_KEY",
+    authDomain:        "BURAYA_AUTH_DOMAIN",
+    databaseURL:       "BURAYA_DATABASE_URL",
+    projectId:         "BURAYA_PROJECT_ID",
+    storageBucket:     "BURAYA_STORAGE_BUCKET",
+    messagingSenderId: "BURAYA_MESSAGING_SENDER_ID",
+    appId:             "BURAYA_APP_ID"
+  };
+  // ─────────────────────────────────────────────────────────────────────────
+
+  const PALETTE = [
+    "#FF6B6B","#FF8E53","#FFC300","#A8E063","#43E97B","#38F9D7",
+    "#4FACFE","#667EEA","#C471ED","#F64F59","#FDE68A","#D4FC79",
+    "#84FAB0","#8FD3F4","#A1C4FD","#E0C3FC","#FCCB90","#F8FFAE",
+    "#B5EAD7","#C7CEEA","#FFDAC1","#FFB7B2","#FFFFFF","#D3D3D3",
+    "#808080","#1A1A1A","#8B4513","#D2691E","#DAA520","#2E8B57"
+  ];
+
+  const MAX_PLAYERS = 30;
+  let selectedPlayer = null;
+  let selectedColor = null;
+  let db = null;
+
+  // Firebase config dolu mu kontrol et
+  const isConfigured = firebaseConfig.apiKey !== "BURAYA_API_KEY";
+  if (isConfigured) {
+    document.getElementById('cfg-warn').style.display = 'none';
+    const app = initializeApp(firebaseConfig);
+    db = getDatabase(app);
+  }
+
+  // Kişi butonlarını oluştur
+  const grid = document.getElementById('player-grid');
+  for (let i = 1; i <= MAX_PLAYERS; i++) {
+    const btn = document.createElement('button');
+    btn.className = 'player-btn';
+    btn.textContent = i;
+    btn.addEventListener('click', () => selectPlayer(i, btn));
+    grid.appendChild(btn);
+  }
+
+  function selectPlayer(num, btn) {
+    selectedPlayer = num;
+    document.querySelectorAll('.player-btn').forEach(b => b.classList.remove('sel'));
+    btn.classList.add('sel');
+    document.getElementById('color-card').style.display = '';
+    document.getElementById('send-card').style.display = '';
+    updatePreview();
+  }
+
+  // Palet oluştur
+  const palEl = document.getElementById('palette');
+  PALETTE.forEach(c => {
+    const sw = document.createElement('div');
+    sw.className = 'swatch';
+    sw.style.background = c;
+    sw.addEventListener('click', () => {
+      selectedColor = c;
+      document.getElementById('custom-color').value = c;
+      document.querySelectorAll('.swatch').forEach(s => s.classList.remove('sel'));
+      sw.classList.add('sel');
+      updatePreview();
+    });
+    palEl.appendChild(sw);
+  });
+
+  document.getElementById('custom-color').addEventListener('input', function() {
+    selectedColor = this.value;
+    document.querySelectorAll('.swatch').forEach(s => s.classList.remove('sel'));
+    updatePreview();
+  });
+
+  function updatePreview() {
+    const swatch = document.getElementById('prev-swatch');
+    const name = document.getElementById('prev-name');
+    const colorText = document.getElementById('prev-color');
+    if (selectedColor) {
+      swatch.style.background = selectedColor;
+      name.textContent = 'Kişi ' + selectedPlayer;
+      colorText.textContent = selectedColor;
+    } else {
+      swatch.style.background = '#e0dfd8';
+      name.textContent = selectedPlayer ? 'Kişi ' + selectedPlayer : '—';
+      colorText.textContent = 'Henüz renk seçilmedi';
+    }
+  }
+
+  window.sendColor = async function() {
+    if (!selectedPlayer || !selectedColor) {
+      setStatus('Önce kişi numaranı ve renk seç.', 'err');
+      return;
+    }
+    if (!isConfigured) {
+      setStatus('Firebase config girilmemiş!', 'err');
+      return;
+    }
+    const btn = document.getElementById('send-btn');
+    btn.disabled = true;
+    btn.textContent = 'Gönderiliyor...';
+    try {
+      await set(ref(db, 'pixels/' + selectedPlayer), {
+        color: selectedColor,
+        ts: Date.now()
+      });
+      btn.textContent = 'Tekrar Gönder';
+      btn.disabled = false;
+      setStatus('✓ Rengin tuvale yansıtıldı!', 'ok');
+    } catch(e) {
+      btn.textContent = 'Rengi Gönder';
+      btn.disabled = false;
+      setStatus('Hata: ' + e.message, 'err');
+    }
+  };
+
+  function setStatus(msg, cls) {
+    const el = document.getElementById('status');
+    el.textContent = msg;
+    el.className = 'status ' + (cls || '');
+  }
+</script>
+</body>
+</html>
